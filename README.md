@@ -22,12 +22,12 @@ Built for web apps such as dashboards and internal tools (React, Next.js, Tailwi
 
 ## Install
 
-First clone or download this repository. The skill is the folder `skills/pick-ui`, in the open
+First clone this repository: `git clone https://github.com/gbchill/pick-ui.git`. The skill is the folder `skills/pick-ui`, in the open
 [Agent Skills](https://agentskills.io/specification) format.
 
 ### Claude Code (as a plugin)
 
-    /plugin marketplace add /path/to/pick-ui
+    /plugin marketplace add gbchill/pick-ui
     /plugin install pick-ui@pick-ui
 
 Then run `/pick-ui:pick-ui redesign the checkout screen`.
