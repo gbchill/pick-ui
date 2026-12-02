@@ -28,11 +28,15 @@ and rejected options are binding unless the user reopens them.
 
 Read the code for the screen: components, tokens, data shapes, what already exists to reuse.
 
-If `PRODUCT.md` is missing, ask only what the code can't tell you, in one round:
+If `PRODUCT.md` is missing, or doesn't say who uses this screen and when, ask before making any
+mock-up. Ask only what the code can't tell you, in one round, most important first:
 
 - Who uses this screen, on what device, and what is happening around them?
 - What are they trying to finish?
 - Two or three products whose UI they like, and what they dislike seeing.
+
+Then **stop and wait**. A good question changes which options are worth making. Skip the question only
+if the user already answered it or told you not to ask, and then label your assumption on the page.
 
 Write the answers into `PRODUCT.md` using `templates/PRODUCT.md`. If `DESIGN.md` is missing, derive
 tokens from the existing code (see `references/tokens.md`) and start it from `templates/DESIGN.md`.
@@ -57,12 +61,21 @@ where the information sits, what the user does first, how many steps, which cont
 variants of one layout are one option.
 
 - Copy `templates/options.html` to `design-options/<date>-<topic>.html` and fill it in.
-- Use the project's tokens and realistic content: real field names, long names, an empty list, an
-  error. No lorem ipsum, no invented metrics, no real customer data.
+- Make the options look like this app: its tokens, theme (the one the user sees by default), font,
+  header and navigation. A mock-up in the wrong theme can't be compared. Embed the project's font with
+  `node <skill folder>/scripts/shoot.mjs font <options.html> "<family>" <file.woff2>`.
+- Use realistic content: real field names, long names, an empty list, an error. Copy header and
+  account values from the current screen. No lorem ipsum, no invented metrics, no real customer data.
+- For a redesign, add the screen as it is today. With the app running, use
+  `node <skill folder>/scripts/shoot.mjs current <url> <options.html> light` (or `dark`). Look at that
+  screenshot before drawing the options. Screenshots get embedded in the page, so don't capture
+  screens showing real people's data.
 - For each option write one line on what it is good at and one on what it costs.
 - Recommend one and say why, in terms of the user from the brief.
 - Check every option against `references/anti-slop.md` before showing it.
-- Look at every option at 390, 820 and 1280 wide yourself before showing it.
+- Run `node <skill folder>/scripts/shoot.mjs check <options.html>`, **look at the screenshots**, and
+  fix what it finds. Run it from the user's project, which needs Playwright; ask before installing
+  anything. If you can't run it, say the options are unchecked.
 
 ## 4. Choose
 
@@ -93,8 +106,8 @@ If the choice creates a rule that applies elsewhere, add it to the rules section
 Build the choice in the project's real stack, reusing its components and tokens. Design the empty,
 loading, error and disabled states.
 
-Then run the app, screenshot it at 390, 820, 1180 and 1280 wide with whatever browser tool is
-available, **look at the screenshots**, and go through `references/anti-slop.md` and
+Then run the app, screenshot it at 390, 820, 1180 and 1280 wide (`scripts/shoot.mjs page <url>
+<outDir>`, or whatever browser tool is available), **look at the screenshots**, and go through `references/anti-slop.md` and
 `references/critique.md`. Fix what fails and screenshot again.
 
 Report what you checked and what you couldn't. If you couldn't render it, say so.

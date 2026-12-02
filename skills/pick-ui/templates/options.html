@@ -13,6 +13,7 @@
   .group { display: flex; flex-wrap: wrap; gap: 4px; }
   button { font: inherit; min-height: 40px; padding: 0 14px; border: 1px solid #6b7280; border-radius: 8px; background: #fff; color: inherit; cursor: pointer; }
   button[aria-pressed="true"] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+  button:disabled { opacity: .5; cursor: default; }
   button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
   #notes { padding: 12px 16px 0; }
   #notes p { margin: 0; }
@@ -58,11 +59,12 @@
 <script>
 const TITLE = 'Design options';
 const WIDTHS = [390, 820, 1180, 1280];
-const HEIGHT = 760;
+const HEIGHTS = { 390: 844, 820: 1180, 1180: 820, 1280: 800 };
 
 const $ = (id) => document.getElementById(id);
 const options = [...document.querySelectorAll('template.option')];
-const letter = (i) => String.fromCharCode(65 + i);
+const isCurrent = (i) => 'current' in options[i].dataset;
+const letter = (i) => String.fromCharCode(65 + i - options.slice(0, i).filter((t) => 'current' in t.dataset).length);
 let current = 0;
 let width = WIDTHS[WIDTHS.length - 1];
 
@@ -83,10 +85,11 @@ function fit() {
   const room = $('stage').clientWidth;
   const scale = Math.min(1, room / width);
   frame.style.width = width + 'px';
-  frame.style.height = HEIGHT + 'px';
+  const height = HEIGHTS[width];
+  frame.style.height = height + 'px';
   frame.style.transform = `scale(${scale})`;
   frame.style.margin = scale < 1 ? '0' : '0 auto';
-  $('stage').style.height = HEIGHT * scale + 'px';
+  $('stage').style.height = (height * scale + 2) + 'px';
 }
 
 function show(i) {
@@ -105,12 +108,14 @@ function show(i) {
   }));
   press('options', i);
   $('pick').textContent = 'Copy my choice';
+  $('pick').disabled = isCurrent(i);
 }
 
 document.title = TITLE;
 $('title').textContent = TITLE;
 options.forEach((t, i) => button($('options'),
-  `${letter(i)}. ${t.dataset.name}${t.dataset.recommended ? ' (recommended)' : ''}`, () => show(i)));
+  isCurrent(i) ? t.dataset.name : `${letter(i)}. ${t.dataset.name}${t.dataset.recommended ? ' (recommended)' : ''}`,
+  () => show(i)));
 WIDTHS.forEach((w, i) => button($('widths'), w + 'px', () => { width = w; press('widths', i); fit(); }));
 
 $('pick').onclick = async () => {

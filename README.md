@@ -64,7 +64,8 @@ All names in it are made up.
 ## Permissions
 
 The skill reads its own checklists and templates. It works best if your agent may also search the web
-and take browser screenshots. Without those it should tell you what it couldn't check.
+and run its screenshot script (Node.js and [Playwright](https://playwright.dev) in your project).
+Without those it should tell you what it couldn't check.
 
 ## References and Mobbin
 
@@ -79,6 +80,7 @@ it. This project is not affiliated with Mobbin and contains none of its content.
 | `skills/pick-ui/SKILL.md` | The workflow |
 | `skills/pick-ui/references/` | Anti-slop checklist, tokens, patterns, critique guide |
 | `skills/pick-ui/templates/` | Options page, `PRODUCT.md`, `DESIGN.md` |
+| `skills/pick-ui/scripts/` | Screenshots the current screen and checks each option |
 | `examples/` | A filled-in options page |
 | `tests/` | A sample project for testing the skill |
 | `scripts/check.py` | Validates the skill's format and files |

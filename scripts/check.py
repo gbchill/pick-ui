@@ -33,7 +33,7 @@ check(": " not in fields.get("description", ""), "SKILL.md: unquoted ': ' in des
 check(fields.get("license") == "MIT", "SKILL.md: license must be MIT")
 check(len(text.splitlines()) < 500, "SKILL.md: keep it under 500 lines")
 
-for ref in re.findall(r"`((?:references|templates)/[\w.-]+)`", text):
+for ref in re.findall(r"`((?:references|templates|scripts)/[\w.-]+)`", text):
     check((SKILL / ref).is_file(), f"SKILL.md: missing file {ref}")
 
 check(read(ROOT / "LICENSE") == read(SKILL / "LICENSE"), "skill LICENSE differs from root LICENSE")
