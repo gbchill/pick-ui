@@ -9,3 +9,12 @@ jobs:
         with:
           python-version: "3.x"
       - run: python scripts/check.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Browser tests
+        run: |
+          mkdir -p "$RUNNER_TEMP/browser" && cd "$RUNNER_TEMP/browser"
+          npm init -y >/dev/null && npm install --no-audit --no-fund playwright
+          npx playwright install --with-deps chromium
+          node "$GITHUB_WORKSPACE/tests/run.mjs"

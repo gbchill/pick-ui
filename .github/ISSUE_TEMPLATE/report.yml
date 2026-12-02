@@ -1,0 +1,27 @@
+name: Report a result
+description: Something went wrong, or you tried pick-ui in another tool
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      options: [Claude Code, Codex, Cursor, Grok Build, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: request
+    attributes:
+      label: What did you ask for?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Remove private data first.

@@ -1,5 +1,11 @@
 # Testing
 
+## Automated tests
+
+`python scripts/check.py` validates the skill's files. From a folder that has Playwright installed,
+`node <repo>/tests/run.mjs` tests the options page (themes, stress states, compare, comments) and the
+script (setup, saved sign-in, current screen, check, consistency) against a small local server.
+
 ## How to test
 
 Copy `tests/bike-desk` (a made-up bike shop) somewhere outside this repo, open your agent there with
@@ -58,10 +64,23 @@ the third column.
 Seen in these runs: mock-ups covered one theme only, and a first-visit notice appeared in the
 "Current" screenshot.
 
+## Results, 2026-12-02: version 0.3.0
+
+One full headless run on the same Outsmart page, told not to ask questions, with the script allowed.
+It took 289s and produced the current screen and three options with theme, stress and compare
+controls, ran the checks and left app code unchanged. Looking at the page afterwards showed the shared
+header repeated on the "Current" view. That is fixed and covered by a browser test. The script still
+reported some text at 4.3 to 4.4:1, which the run disclosed.
+
+One quick-mode run on the sample project took 16s and made only the two requested changes.
+
 ## Not yet tested
+
 
 - Codex, Cursor and Grok Build
 - Installing through `/plugin marketplace add`, or by copying the folder
-- Screens behind a sign-in
+- Signing in by hand to a real app (the automated test saves a session without a person)
+- `setup --install` on a project without Playwright
+- The audit path, the lessons question, and a full run with the new options page
 - `shoot.mjs page` on a screen built by the skill
 - Repeated runs, and other kinds of screens

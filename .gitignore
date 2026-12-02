@@ -1,4 +1,7 @@
 __pycache__/
 .DS_Store
 design-options/
+.pick-ui/
+pick-ui-test-*/
+pick-ui-page.png
 .claude/

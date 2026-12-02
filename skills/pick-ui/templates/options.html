@@ -11,14 +11,23 @@
   h1 { font-size: 18px; margin: 0 0 8px; }
   .bar { display: flex; flex-wrap: wrap; gap: 8px 24px; }
   .group { display: flex; flex-wrap: wrap; gap: 4px; }
+  .group:empty { display: none; }
   button { font: inherit; min-height: 40px; padding: 0 14px; border: 1px solid #6b7280; border-radius: 8px; background: #fff; color: inherit; cursor: pointer; }
   button[aria-pressed="true"] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
   button:disabled { opacity: .5; cursor: default; }
+  button[hidden] { display: none; }
   button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
-  #notes { padding: 12px 16px 0; }
+  #notes, #comments { padding: 12px 16px 0; }
   #notes p { margin: 0; }
-  #stage { margin: 12px 16px 16px; overflow: hidden; }
-  iframe { display: block; margin: 0 auto; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; transform-origin: top left; }
+  #comments ol { margin: 4px 0 0; padding-left: 24px; }
+  #comments li button { min-height: 32px; margin-left: 8px; }
+  #copied { width: 100%; min-height: 96px; font: inherit; margin-top: 8px; }
+  #stage { display: flex; gap: 16px; justify-content: center; margin: 12px 16px 16px; }
+  figure { margin: 0; min-width: 0; }
+  figure[hidden] { display: none; }
+  figcaption { font-weight: 600; margin-bottom: 4px; }
+  .screen { overflow: hidden; }
+  iframe { display: block; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; transform-origin: top left; }
 </style>
 </head>
 <body>
@@ -27,24 +36,41 @@
   <div class="bar">
     <div class="group" id="options" role="group" aria-label="Option"></div>
     <div class="group" id="widths" role="group" aria-label="Screen width"></div>
-    <button id="pick" type="button">Copy my choice</button>
+    <div class="group" id="themes" role="group" aria-label="Theme"></div>
+    <div class="group" id="states" role="group" aria-label="Stress test"></div>
+    <div class="group">
+      <button id="compare" type="button" aria-pressed="false">Compare with current</button>
+      <button id="comment" type="button" aria-pressed="false">Comment</button>
+      <button id="pick" type="button">Copy my choice</button>
+    </div>
   </div>
 </header>
 <div id="notes" aria-live="polite"></div>
-<div id="stage"><iframe id="frame" title="Selected option" sandbox="allow-scripts"></iframe></div>
+<div id="comments" aria-live="polite"></div>
+<div id="stage">
+  <figure id="before" hidden><figcaption>Current</figcaption><div class="screen"><iframe id="beforeFrame" title="Current screen" sandbox="allow-scripts"></iframe></div></figure>
+  <figure id="after"><figcaption id="caption"></figcaption><div class="screen"><iframe id="frame" title="Selected option" sandbox="allow-scripts"></iframe></div></figure>
+</div>
 
 <!-- ============ FILL IN BELOW ============ -->
 
-<!-- Styles shared by every option: put the project's tokens here. -->
+<!-- Styles shared by every option: put the project's tokens here.
+     For a dark theme, add html[data-theme="dark"] { ... } and a Light/Dark switch appears. -->
 <template id="shared">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; color: #111827; }
+  body { margin: 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; color: #111827; background: #fff; }
 </style>
 </template>
 
-<!-- One template per option. data-good, data-cost: one line each. Add data-recommended to one. -->
-<template class="option" data-name="Option A" data-good="What it does well" data-cost="What it costs" data-recommended="Why this one for these users">
+<!-- One template per option. data-good, data-cost: one line each. data-score: counted facts split
+     by ";". Add data-recommended to one.
+     Stress states (buttons appear only for states you use):
+       data-when="empty error"   shown only in those states
+       data-unless="empty"       hidden in those states
+       data-long="A very long customer name"   replaces the element's text in the "long" state
+       data-many="50"            repeats the element's children up to 50 in the "many" state -->
+<template class="option" data-name="Option A" data-good="What it does well" data-cost="What it costs" data-score="Taps to finish: 2; Choices visible without scrolling: 3" data-recommended="Why this one for these users">
   <h2>Option A</h2>
 </template>
 
@@ -60,13 +86,51 @@
 const TITLE = 'Design options';
 const WIDTHS = [390, 820, 1180, 1280];
 const HEIGHTS = { 390: 844, 820: 1180, 1180: 820, 1280: 800 };
+const STATES = { normal: 'Normal', long: 'Long text', many: 'Many rows', empty: 'No data', error: 'Error', loading: 'Loading' };
 
 const $ = (id) => document.getElementById(id);
 const options = [...document.querySelectorAll('template.option')];
 const isCurrent = (i) => 'current' in options[i].dataset;
+const currentIndex = options.findIndex((t) => 'current' in t.dataset);
 const letter = (i) => String.fromCharCode(65 + i - options.slice(0, i).filter((t) => 'current' in t.dataset).length);
-let current = 0;
+const notes = [];
+let selected = 0;
 let width = WIDTHS[WIDTHS.length - 1];
+let theme = 'light';
+let state = 'normal';
+let comparing = false;
+let commenting = false;
+
+// Runs inside each option.
+function inside(state, commenting) {
+  const all = (selector, change) => document.querySelectorAll(selector).forEach(change);
+  const words = (value) => value.split(/\s+/);
+  all('[data-when]', (el) => { if (!words(el.dataset.when).includes(state)) el.style.display = 'none'; });
+  all('[data-unless]', (el) => { if (words(el.dataset.unless).includes(state)) el.style.display = 'none'; });
+  if (state === 'long') all('[data-long]', (el) => { el.textContent = el.dataset.long; });
+  if (state === 'many') all('[data-many]', (el) => {
+    const originals = [...el.children];
+    for (let i = 0; originals.length && el.children.length < Number(el.dataset.many); i++) {
+      el.append(originals[i % originals.length].cloneNode(true));
+    }
+  });
+  if (!commenting) return;
+  document.documentElement.style.cursor = 'crosshair';
+  addEventListener('click', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const el = event.target;
+    const text = (el.innerText || el.getAttribute('aria-label') || el.getAttribute('placeholder') || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    parent.postMessage({ pick: el.tagName.toLowerCase() + (text ? ` "${text}"` : '') }, '*');
+  }, true);
+}
+
+function page(i, withComments) {
+  return `<!doctype html><html data-theme="${theme}" data-state="${state}"><meta charset="utf-8"><meta name="viewport" content="width=device-width">`
+    // The screenshot of the current screen stands alone, without anything shared by the options.
+    + (isCurrent(i) ? '' : $('shared').innerHTML) + options[i].innerHTML
+    + `<script>(${inside})('${isCurrent(i) ? 'normal' : state}', ${withComments})<\/script>`;
+}
 
 function button(parent, text, onClick) {
   const b = document.createElement('button');
@@ -74,64 +138,133 @@ function button(parent, text, onClick) {
   b.textContent = text;
   b.onclick = onClick;
   parent.append(b);
+  return b;
 }
 
-function press(group, index) {
-  [...$(group).children].forEach((b, i) => b.setAttribute('aria-pressed', i === index));
+function choices(group, values, label, get, set) {
+  const buttons = values.map((value) => button($(group), label(value), () => { set(value); render(); }));
+  return () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', values[i] === get()));
+}
+
+function name(i) {
+  return isCurrent(i) ? options[i].dataset.name : `${letter(i)}. ${options[i].dataset.name}`;
 }
 
 function fit() {
-  const frame = $('frame');
-  const room = $('stage').clientWidth;
+  const figures = [$('before'), $('after')].filter((f) => !f.hidden);
+  const room = ($('stage').clientWidth - 16 * (figures.length - 1)) / figures.length;
   const scale = Math.min(1, room / width);
-  frame.style.width = width + 'px';
-  const height = HEIGHTS[width];
-  frame.style.height = height + 'px';
-  frame.style.transform = `scale(${scale})`;
-  frame.style.margin = scale < 1 ? '0' : '0 auto';
-  $('stage').style.height = (height * scale + 2) + 'px';
+  figures.forEach((figure) => {
+    const screen = figure.querySelector('.screen');
+    const frame = figure.querySelector('iframe');
+    frame.style.width = width + 'px';
+    frame.style.height = HEIGHTS[width] + 'px';
+    frame.style.transform = `scale(${scale})`;
+    screen.style.width = width * scale + 'px';
+    screen.style.height = HEIGHTS[width] * scale + 'px';
+  });
 }
 
-function show(i) {
-  current = i;
-  const d = options[i].dataset;
-  $('frame').srcdoc = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-    + $('shared').innerHTML + options[i].innerHTML;
+function line(label, text) {
+  const p = document.createElement('p');
+  const strong = document.createElement('strong');
+  strong.textContent = label + ': ';
+  p.append(strong, text);
+  return p;
+}
+
+function listComments() {
+  if (!notes.length) {
+    $('comments').replaceChildren(...(commenting ? [line('Comment', 'click anything in the design, then type what you think.')] : []));
+    return;
+  }
+  const list = document.createElement('ol');
+  notes.forEach((note, i) => {
+    const item = document.createElement('li');
+    item.textContent = note.text;
+    button(item, 'Remove', () => { notes.splice(i, 1); listComments(); });
+    list.append(item);
+  });
+  const heading = document.createElement('strong');
+  heading.textContent = 'Your comments';
+  $('comments').replaceChildren(heading, list);
+}
+
+function render() {
+  const d = options[selected].dataset;
+  const split = comparing && currentIndex >= 0 && !isCurrent(selected);
+  $('before').hidden = !split;
+  if (split) $('beforeFrame').srcdoc = page(currentIndex, false);
+  $('frame').srcdoc = page(selected, commenting);
+  $('caption').textContent = name(selected);
   $('notes').replaceChildren(...[
-    ['Good at', d.good], ['Costs', d.cost], ['Recommended', d.recommended],
-  ].filter(([, text]) => text).map(([label, text]) => {
-    const p = document.createElement('p');
-    const strong = document.createElement('strong');
-    strong.textContent = label + ': ';
-    p.append(strong, text);
-    return p;
-  }));
-  press('options', i);
+    ['Good at', d.good], ['Costs', d.cost], ['Score', d.score && d.score.split(';').map((s) => s.trim()).join(' · ')], ['Recommended', d.recommended],
+  ].filter(([, text]) => text).map(([label, text]) => line(label, text)));
+  pressed.forEach((update) => update());
+  $('compare').hidden = currentIndex < 0;
+  $('compare').disabled = isCurrent(selected);
+  $('compare').setAttribute('aria-pressed', split);
+  $('comment').setAttribute('aria-pressed', commenting);
   $('pick').textContent = 'Copy my choice';
-  $('pick').disabled = isCurrent(i);
+  $('pick').disabled = isCurrent(selected) && !notes.length;
+  listComments();
+  fit();
 }
 
 document.title = TITLE;
 $('title').textContent = TITLE;
-options.forEach((t, i) => button($('options'),
-  isCurrent(i) ? t.dataset.name : `${letter(i)}. ${t.dataset.name}${t.dataset.recommended ? ' (recommended)' : ''}`,
-  () => show(i)));
-WIDTHS.forEach((w, i) => button($('widths'), w + 'px', () => { width = w; press('widths', i); fit(); }));
+
+const markup = options.map((t) => t.innerHTML).join('');
+const hasDark = /\[data-theme=["']?dark/.test($('shared').innerHTML);
+const used = Object.keys(STATES).filter((s) => s === 'normal'
+  || (s === 'long' && /data-long=/.test(markup))
+  || (s === 'many' && /data-many=/.test(markup))
+  || new RegExp(`data-(when|unless)="[^"]*\\b${s}\\b`).test(markup));
+
+const pressed = [
+  choices('options', options.map((_, i) => i), (i) => name(i) + (options[i].dataset.recommended ? ' (recommended)' : ''), () => selected, (i) => { selected = i; }),
+  choices('widths', WIDTHS, (w) => w + 'px', () => width, (w) => { width = w; }),
+  choices('themes', hasDark ? ['light', 'dark'] : [], (t) => t[0].toUpperCase() + t.slice(1), () => theme, (t) => { theme = t; }),
+  choices('states', used.length > 1 ? used : [], (s) => STATES[s], () => state, (s) => { state = s; }),
+];
+
+$('compare').onclick = () => { comparing = !comparing; render(); };
+$('comment').onclick = () => { commenting = !commenting; render(); };
+
+addEventListener('message', (event) => {
+  if (event.source !== $('frame').contentWindow || !event.data?.pick) return;
+  const said = prompt(`Your comment on ${event.data.pick}`);
+  if (!said) return;
+  notes.push({ text: `${name(selected)}, ${width}px${theme === 'dark' ? ', dark' : ''}${state === 'normal' ? '' : ', ' + STATES[state]}, ${event.data.pick}: ${said}` });
+  $('pick').disabled = false;
+  listComments();
+});
 
 $('pick').onclick = async () => {
-  const text = `I pick option ${letter(current)} (${options[current].dataset.name}) because `;
+  const text = [
+    isCurrent(selected) ? '' : `I pick option ${letter(selected)} (${options[selected].dataset.name}) because `,
+    notes.length ? 'Comments:\n' + notes.map((n) => '- ' + n.text).join('\n') : '',
+  ].filter(Boolean).join('\n\n');
   try {
     await navigator.clipboard.writeText(text);
     $('pick').textContent = 'Copied. Paste it in the chat';
   } catch {
-    $('pick').textContent = `Tell the chat: option ${letter(current)}`;
+    let box = $('copied');
+    if (!box) {
+      box = document.createElement('textarea');
+      box.id = 'copied';
+      box.setAttribute('aria-label', 'Copy this into the chat');
+      $('comments').append(box);
+    }
+    box.value = text;
+    box.select();
+    $('pick').textContent = 'Copy the text below';
   }
 };
 
 addEventListener('resize', fit);
-press('widths', WIDTHS.length - 1);
-show(Math.max(0, options.findIndex((t) => t.dataset.recommended)));
-fit();
+selected = Math.max(0, options.findIndex((t) => t.dataset.recommended));
+render();
 </script>
 </body>
 </html>
