@@ -1,0 +1,92 @@
+# pick-ui
+
+**An agent skill that shows you UI options, lets you pick, and remembers why.**
+
+AI-built interfaces tend to look alike because nobody decided anything. `pick-ui` makes your coding
+agent put real choices in front of you before it writes product code.
+
+![The options page: tabs for three layouts, screen width buttons and the tradeoffs of the selected one](docs/options-page.png)
+
+## How it works
+
+1. **Brief.** Learns who uses the screen, on what device, and reads your existing design rules.
+2. **Research.** Looks at your screenshots, URLs and any reference tool you've connected.
+3. **Options.** Builds 3 or 4 layouts that differ in structure, in one clickable page, at 390, 820,
+   1180 and 1280px, each with what it's good at and what it costs.
+4. **Choose.** Stops and waits for you. Pick one, mix two, or reject them all.
+5. **Record.** Writes the winner and the rejected options into `DESIGN.md`, so they don't come back.
+6. **Build and check.** Implements your choice and reviews it against an anti-slop and accessibility
+   checklist.
+
+Built for web apps such as dashboards and internal tools (React, Next.js, Tailwind).
+
+## Install
+
+First clone or download this repository. The skill is the folder `skills/pick-ui`, in the open
+[Agent Skills](https://agentskills.io/specification) format.
+
+### Claude Code (as a plugin)
+
+    /plugin marketplace add /path/to/pick-ui
+    /plugin install pick-ui@pick-ui
+
+Then run `/pick-ui:pick-ui redesign the checkout screen`.
+
+### Any tool (copy the folder)
+
+Copy `skills/pick-ui` into your project at the path for your tool:
+
+| Tool | Project folder | Tested |
+|---|---|---|
+| [Claude Code](https://code.claude.com/docs/en/skills) | `.claude/skills/pick-ui/` | Plugin install path only, see [testing](docs/TESTING.md) |
+| [Codex](https://developers.openai.com/codex/skills) | `.agents/skills/pick-ui/` | Not yet |
+| [Cursor](https://cursor.com/docs/skills) | `.cursor/skills/pick-ui/` or `.agents/skills/pick-ui/` | Not yet |
+| [Grok Build](https://docs.grok.com/build/agents-window/skills) | `.grok/skills/pick-ui/` | Not yet |
+
+For example, for Codex on macOS, Linux or Git Bash:
+
+    mkdir -p your-project/.agents/skills
+    cp -r skills/pick-ui your-project/.agents/skills/
+
+In PowerShell:
+
+    New-Item -ItemType Directory -Force your-project\.agents\skills
+    Copy-Item -Recurse skills\pick-ui your-project\.agents\skills\
+
+Then ask your agent to use the pick-ui skill. Folder locations come from each tool's documentation as
+of December 2026 and may change.
+
+## Try the example
+
+Open [`examples/start-a-rental/options.html`](examples/start-a-rental/options.html) in a browser.
+All names in it are made up.
+
+## Permissions
+
+The skill reads its own checklists and templates. It works best if your agent may also search the web
+and take browser screenshots. Without those it should tell you what it couldn't check.
+
+## References and Mobbin
+
+No design library is required or included. You can give the skill screenshots and URLs. If you have
+your own subscription to a reference tool such as Mobbin and have connected it, the skill can search
+it. This project is not affiliated with Mobbin and contains none of its content.
+
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `skills/pick-ui/SKILL.md` | The workflow |
+| `skills/pick-ui/references/` | Anti-slop checklist, tokens, patterns, critique guide |
+| `skills/pick-ui/templates/` | Options page, `PRODUCT.md`, `DESIGN.md` |
+| `examples/` | A filled-in options page |
+| `tests/` | A sample project for testing the skill |
+| `scripts/check.py` | Validates the skill's format and files |
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE). Created by George Badulescu.

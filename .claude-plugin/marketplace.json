@@ -1,0 +1,5 @@
+{
+  "name": "pick-ui",
+  "owner": { "name": "pick-ui contributors" },
+  "plugins": [{ "name": "pick-ui", "source": "./", "description": "See UI options, pick one, keep the decision." }]
+}

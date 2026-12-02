@@ -1,0 +1,6 @@
+{
+  "name": "pick-ui",
+  "version": "0.1.0",
+  "description": "See UI options, pick one, and keep the decision. Anti-slop design workflow for web apps.",
+  "license": "MIT"
+}

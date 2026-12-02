@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design options</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #ececec; color: #111827; }
+  header { background: #fff; border-bottom: 1px solid #d1d5db; padding: 12px 16px; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+  .group { display: flex; flex-wrap: wrap; gap: 4px; }
+  button { font: inherit; min-height: 40px; padding: 0 14px; border: 1px solid #6b7280; border-radius: 8px; background: #fff; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+  button:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+  #notes { padding: 12px 16px 0; }
+  #notes p { margin: 0; }
+  #stage { margin: 12px 16px 16px; overflow: hidden; }
+  iframe { display: block; margin: 0 auto; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; transform-origin: top left; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="bar">
+    <div class="group" id="options" role="group" aria-label="Option"></div>
+    <div class="group" id="widths" role="group" aria-label="Screen width"></div>
+    <button id="pick" type="button">Copy my choice</button>
+  </div>
+</header>
+<div id="notes" aria-live="polite"></div>
+<div id="stage"><iframe id="frame" title="Selected option" sandbox="allow-scripts"></iframe></div>
+
+<!-- ============ FILL IN BELOW ============ -->
+
+<!-- Styles shared by every option -->
+<template id="shared">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px; font: 16px/1.5 system-ui, sans-serif; color: #111827; background: #f1f1f1; }
+  main { max-width: 576px; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 24px; }
+  h2 { font-size: 20px; line-height: 28px; margin: 0 0 16px; }
+  fieldset { border: 0; padding: 0; margin: 0; }
+  legend, .label { display: block; font-weight: 600; margin-bottom: 8px; padding: 0; }
+  small { display: block; color: #4b5563; font-size: 16px; }
+  select { width: 100%; height: 48px; font: inherit; border: 1px solid #6b7280; border-radius: 8px; padding: 0 12px; background: #fff; }
+  .rows { border: 1px solid #e5e7eb; border-radius: 8px; }
+  .rows label { display: flex; gap: 12px; align-items: center; min-height: 64px; padding: 8px 16px; cursor: pointer; }
+  .rows label + label { border-top: 1px solid #e5e7eb; }
+  .rows label:has(:checked), .tiles label:has(:checked) { background: #f3f4f6; }
+  .rows span { flex: 1; }
+  input { width: 24px; height: 24px; margin: 0; accent-color: #1a1a1a; flex: none; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tiles label { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid #6b7280; border-radius: 8px; cursor: pointer; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; flex-wrap: wrap; }
+  button { font: inherit; font-weight: 600; min-height: 48px; padding: 0 16px; border-radius: 8px; border: 1px solid #6b7280; background: #fff; cursor: pointer; }
+  button.primary { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+</style>
+</template>
+
+<template class="option" data-name="Dropdown" data-good="Smallest, and holds a long list" data-cost="Choices and prices are hidden until opened">
+<main>
+  <h2>Start a rental</h2>
+  <label class="label" for="plan">Plan</label>
+  <select id="plan"><option value="">Choose a plan</option><option>One day, $15</option><option>One week, $40</option><option>One month, $90</option></select>
+  <div class="actions"><button>Cancel</button><button class="primary">Start rental</button></div>
+</main>
+</template>
+
+<template class="option" data-name="Rows" data-good="Every choice, end date and price visible at once" data-cost="Grows tall past about six plans" data-recommended="Three plans fit, and a clerk can compare them with a customer waiting">
+<main>
+  <h2>Start a rental</h2>
+  <fieldset>
+    <legend>Which plan is Sam starting?</legend>
+    <div class="rows">
+      <label><input type="radio" name="p"><span>One day<small>Ends tomorrow</small></span>$15</label>
+      <label><input type="radio" name="p"><span>One week<small>Ends Dec 9</small></span>$40</label>
+      <label><input type="radio" name="p"><span>One month, including free restringing and swaps<small>Ends Jan 1</small></span>$90</label>
+    </div>
+  </fieldset>
+  <div class="actions"><button>Cancel</button><button class="primary">Start rental</button></div>
+</main>
+</template>
+
+<template class="option" data-name="Tiles" data-good="Large targets, quick side-by-side comparison" data-cost="Long plan names wrap unevenly">
+<main>
+  <h2>Start a rental</h2>
+  <fieldset>
+    <legend>Which plan is Sam starting?</legend>
+    <div class="tiles">
+      <label><input type="radio" name="p"><strong>$15</strong><span>One day<small>Ends tomorrow</small></span></label>
+      <label><input type="radio" name="p"><strong>$40</strong><span>One week<small>Ends Dec 9</small></span></label>
+      <label><input type="radio" name="p"><strong>$90</strong><span>One month, including free restringing and swaps<small>Ends Jan 1</small></span></label>
+    </div>
+  </fieldset>
+  <div class="actions"><button>Cancel</button><button class="primary">Start rental</button></div>
+</main>
+</template>
+
+<script>
+const TITLE = 'Start a rental: choosing a plan';
+const WIDTHS = [390, 820, 1180, 1280];
+const HEIGHT = 760;
+
+const $ = (id) => document.getElementById(id);
+const options = [...document.querySelectorAll('template.option')];
+const letter = (i) => String.fromCharCode(65 + i);
+let current = 0;
+let width = WIDTHS[WIDTHS.length - 1];
+
+function button(parent, text, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  b.onclick = onClick;
+  parent.append(b);
+}
+
+function press(group, index) {
+  [...$(group).children].forEach((b, i) => b.setAttribute('aria-pressed', i === index));
+}
+
+function fit() {
+  const frame = $('frame');
+  const room = $('stage').clientWidth;
+  const scale = Math.min(1, room / width);
+  frame.style.width = width + 'px';
+  frame.style.height = HEIGHT + 'px';
+  frame.style.transform = `scale(${scale})`;
+  frame.style.margin = scale < 1 ? '0' : '0 auto';
+  $('stage').style.height = HEIGHT * scale + 'px';
+}
+
+function show(i) {
+  current = i;
+  const d = options[i].dataset;
+  $('frame').srcdoc = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
+    + $('shared').innerHTML + options[i].innerHTML;
+  $('notes').replaceChildren(...[
+    ['Good at', d.good], ['Costs', d.cost], ['Recommended', d.recommended],
+  ].filter(([, text]) => text).map(([label, text]) => {
+    const p = document.createElement('p');
+    const strong = document.createElement('strong');
+    strong.textContent = label + ': ';
+    p.append(strong, text);
+    return p;
+  }));
+  press('options', i);
+  $('pick').textContent = 'Copy my choice';
+}
+
+document.title = TITLE;
+$('title').textContent = TITLE;
+options.forEach((t, i) => button($('options'),
+  `${letter(i)}. ${t.dataset.name}${t.dataset.recommended ? ' (recommended)' : ''}`, () => show(i)));
+WIDTHS.forEach((w, i) => button($('widths'), w + 'px', () => { width = w; press('widths', i); fit(); }));
+
+$('pick').onclick = async () => {
+  const text = `I pick option ${letter(current)} (${options[current].dataset.name}) because `;
+  try {
+    await navigator.clipboard.writeText(text);
+    $('pick').textContent = 'Copied. Paste it in the chat';
+  } catch {
+    $('pick').textContent = `Tell the chat: option ${letter(current)}`;
+  }
+};
+
+addEventListener('resize', fit);
+press('widths', WIDTHS.length - 1);
+show(Math.max(0, options.findIndex((t) => t.dataset.recommended)));
+fit();
+</script>
+</body>
+</html>
